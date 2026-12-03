@@ -352,3 +352,87 @@ Nesse caso, ainda existem várias camadas de proteção:
 - monitoramento dos pacotes e logs.
 
 A ideia de **Defense in Depth** é justamente não depender de uma única proteção. Se uma camada falhar, as outras ainda podem limitar o que um atacante consegue alcançar dentro da rede.
+
+
+## 12. Forward Proxy com Squid
+
+O no `proxy` fica na LAN (`10.0.1.20`) e escuta na porta TCP `3128`. O startup instala o pacote `squid` na primeira inicializacao do no, copia a configuracao versionada em `proxy/root/squid/` para `/etc/squid/` e inicia o servico. A instalacao inicial precisa de acesso a rede de pacotes. O `lab.conf` configura `net.ipv4.ip_forward=1` em `r0` e `fw` usando os metadados sysctl do Kathara; o Squid usa `1.1.1.1` como DNS upstream.
+
+Os shells interativos de `pc1` e `pc2` recebem as variaveis `http_proxy` e `https_proxy` apontadas ao Squid. A regra do firewall deixa somente o endereco do proxy iniciar conexoes novas para a Internet; assim, os PCs nao contornam o controle por meio de uma conexao direta. A ACL `local_clients` autoriza apenas `10.0.1.10` e `10.0.1.11`. A ACL `blocked_domains` bloqueia `example.com` e subdominios definidos em `proxy/root/squid/blocked_domains.txt`; a alteracao da lista requer reiniciar o Squid.
+
+### Comandos de demonstracao
+
+No repositorio, inicie o laboratorio com `kathara lstart` e conecte-se a `pc1` ou `pc2`. O proxy esta configurado no shell interativo:
+
+```bash
+env | grep -i proxy
+curl -I http://example.org/
+curl -I https://example.org/
+curl -I http://example.com/
+```
+
+As duas primeiras requisicoes devem passar pelo Squid se o destino estiver acessivel; a requisicao a `example.com` deve ser negada pela ACL. HTTPS usa o metodo `CONNECT`: o Squid ve o dominio de destino, mas nao inspeciona o conteudo criptografado. Para demonstrar a ACL por cliente, remova temporariamente `10.0.1.11/32` da linha `acl local_clients` em `/etc/squid/squid.conf`, aplique `squid -k reconfigure` e compare a mesma requisicao em `pc1` (permitida) e `pc2` (403). Restaure a ACL com os dois enderecos ao fim do experimento.
+
+O servidor `web` do laboratorio responde com `Cache-Control: public, max-age=3600` para que haja um recurso local cacheavel. Em `pc1`, force duas requisicoes para o mesmo URL atraves do Squid (o IP da DMZ esta em `no_proxy`, por isso `--noproxy ''` e importante):
+
+```bash
+curl --noproxy '' -x http://10.0.1.20:3128 -o /dev/null -sS -w '%{http_code}\n' http://10.0.2.10/
+curl --noproxy '' -x http://10.0.1.20:3128 -o /dev/null -sS -w '%{http_code}\n' http://10.0.2.10/
+```
+
+No no `proxy`, consulte `/var/log/squid/access.log`. A primeira requisicao deve aparecer como `TCP_MISS`; como o objeto pequeno fica na memoria, a repeticao deve aparecer como `TCP_MEM_HIT` (um `TCP_HIT` tambem indica atendimento pelo cache em disco). A resposta HTTP 200 confirma que o recurso foi entregue. Para acompanhar as linhas durante o teste:
+
+```bash
+tail -f /var/log/squid/access.log
+```
+
+Nem todo site permite cache e respostas HTTPS em tunel `CONNECT` nao sao armazenadas como objetos pelo Squid sem inspecao TLS. Registre como evidencia a URL testada e as linhas do log que mostram `TCP_MISS`/`TCP_MEM_HIT`/`TCP_HIT`; um `MISS` repetido, sozinho, nao comprova funcionamento do cache.
+
+### Evidencias observadas
+
+Na validacao desta configuracao, os resultados foram:
+
+| Experimento | Evidencia |
+|---|---|
+| HTTP de `pc1` para `example.org` | `200 OK`, servido pelo Squid (`X-Cache: MISS`) |
+| HTTPS de `pc1` para `example.org` | `200 OK`; log do Squid `TCP_TUNNEL/200 CONNECT example.org:443` |
+| Bloqueio de `example.com` | `403 Forbidden`; log `TCP_DENIED/403` |
+| Cache de `http://10.0.2.10/` | primeira requisicao `TCP_MISS/200`; repeticao `TCP_MEM_HIT/200` |
+| HTTP de `pc2` para `example.org` | `200 OK`; log `10.0.1.11 TCP_MEM_HIT/200` |
+| Tentativa direta de `pc1` sem proxy | expirou por timeout no firewall |
+
+Os logs completos ficam em `/var/log/squid/access.log` no no `proxy`. A checagem de desvio usou um endereco IP resolvido previamente, para que a falha fosse causada pelo caminho direto bloqueado e nao pela falta de DNS local no PC.
+
+
+## 13. Reverse Proxy com NGINX
+
+O no `rp` usa o endereco `10.0.2.20/24` na DMZ. O `Dockerfile` em `rp/` parte da imagem oficial NGINX fixada por digest, instala `iproute2` e configura o shell esperado pelo Kathara. Para construir a imagem local antes de iniciar o laboratorio:
+
+```bash
+docker build -t firewall-lab/rp-nginx:local ./rp
+kathara lstart
+```
+
+O startup copia `rp/root/nginx/default.conf` para `/etc/nginx/conf.d/default.conf`, valida a sintaxe com `nginx -t` e inicia o servico. A configuracao encaminha cada requisicao HTTP para `http://10.0.2.10:80` e preserva os cabecalhos `Host`, `X-Real-IP`, `X-Forwarded-For` e `X-Forwarded-Proto`.
+
+O `r0` faz DNAT da porta 80 para `10.0.2.20`, e o firewall permite a entrada externa somente para esse endereco. A conexao de `rp` para `web` ocorre diretamente no switch virtual da DMZ; o acesso externo direto a `10.0.2.10` nao e permitido pelas regras do firewall.
+
+### Validacao do caminho permitido
+
+Com o laboratorio iniciado, acesse a porta publicada no host:
+
+```powershell
+curl.exe -I http://localhost:8080/
+```
+
+A resposta deve conter o conteudo servido por `web`. No no `rp`, consulte `/var/log/nginx/access.log` para confirmar que a requisicao passou pelo NGINX.
+
+### Validacao de acesso direto ao servidor Web
+
+Para simular uma conexao que chega ao firewall pelo enlace WAN sem passar pelo DNAT de entrada do `r0`, execute no no `r0`:
+
+```bash
+curl -I --interface 198.51.100.2 --connect-timeout 3 --max-time 5 http://10.0.2.10/
+```
+
+A requisicao deve expirar e a regra final `FORWARD DROP` do firewall deve registrar o descarte. Em contraste, o acesso ao endereco publicado na porta 8080 chega ao `rp` e e encaminhado ao servidor Web.

@@ -20,11 +20,15 @@ iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 # Respostas pertencentes a fluxos já autorizados.
 iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 
-# LAN -> Internet: permitido.
-iptables -A FORWARD -i eth1 -o eth0 -s 10.0.1.0/24 \
-    -m conntrack --ctstate NEW -j ACCEPT
+# Squid -> Internet: HTTP/HTTPS e consultas DNS para resolver os destinos.
+iptables -A FORWARD -i eth1 -o eth0 -s 10.0.1.20/32 \
+    -p tcp -m multiport --dports 80,443 -m conntrack --ctstate NEW -j ACCEPT
+iptables -A FORWARD -i eth1 -o eth0 -s 10.0.1.20/32 \
+    -p udp --dport 53 -m conntrack --ctstate NEW -j ACCEPT
+iptables -A FORWARD -i eth1 -o eth0 -s 10.0.1.20/32 \
+    -p tcp --dport 53 -m conntrack --ctstate NEW -j ACCEPT
 
-# LAN -> servidor Web da DMZ: HTTP/HTTPS.
+# LAN -> servidor Web da DMZ: HTTP/HTTPS (acesso interno mantido).
 iptables -A FORWARD -i eth1 -o eth2 -s 10.0.1.0/24 -d 10.0.2.10 \
     -p tcp -m multiport --dports 80,443 \
     -m conntrack --ctstate NEW -j ACCEPT
@@ -35,9 +39,11 @@ iptables -A FORWARD -i eth1 -o eth2 -s 10.0.1.0/24 -d 10.0.2.11 \
 iptables -A FORWARD -i eth1 -o eth2 -s 10.0.1.0/24 -d 10.0.2.11 \
     -p tcp --dport 53 -m conntrack --ctstate NEW -j ACCEPT
 
-# Internet -> Web da DMZ: o DNAT ocorre no r0; no fw o destino já é 10.0.2.10.
-iptables -A FORWARD -i eth0 -o eth2 -d 10.0.2.10 \
+# Internet -> Reverse Proxy; o DNAT do r0 aponta para 10.0.2.20.
+iptables -A FORWARD -i eth0 -o eth2 -d 10.0.2.20 \
     -p tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+
+# A politica FORWARD DROP bloqueia acesso externo direto ao servidor Web.
 
 # Não há regras NEW para Internet -> LAN nem DMZ -> LAN.
 # Esses fluxos são bloqueados pelo FORWARD DROP.

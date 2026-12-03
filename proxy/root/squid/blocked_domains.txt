@@ -1,0 +1,2 @@
+# Dominios de exemplo para demonstrar o bloqueio por nome no Squid.
+example.com

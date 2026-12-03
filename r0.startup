@@ -22,7 +22,6 @@ done
 
 # Todas as redes internas estão atrás do fw (198.51.100.1).
 ip route replace 10.0.0.0/16 via 198.51.100.1 dev eth0
-sysctl -w net.ipv4.ip_forward=1 >/dev/null
 
 # Regras do roteador de borda/NAT.
 iptables -F
@@ -41,11 +40,11 @@ iptables -A FORWARD -i eth0 -o eth1 -s 10.0.0.0/16 \
     -m conntrack --ctstate NEW -j ACCEPT
 iptables -t nat -A POSTROUTING -o eth1 -s 10.0.0.0/16 -j MASQUERADE
 
-# Internet -> servidor Web da DMZ.
+# Internet -> Reverse Proxy na DMZ.
 # O pacote é traduzido aqui e depois atravessa o fw até 10.0.2.10:80.
 iptables -t nat -A PREROUTING -i eth1 -p tcp --dport 80 \
-    -j DNAT --to-destination 10.0.2.10:80
-iptables -A FORWARD -i eth1 -o eth0 -p tcp -d 10.0.2.10 --dport 80 \
+    -j DNAT --to-destination 10.0.2.20:80
+iptables -A FORWARD -i eth1 -o eth0 -p tcp -d 10.0.2.20 --dport 80 \
     -m conntrack --ctstate NEW -j ACCEPT
 
 # Registra informações úteis para diagnóstico.

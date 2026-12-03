@@ -8,7 +8,7 @@ printf 'Servidor Web da DMZ - Kathara Firewall Lab\n' > /var/www/lab/index.html
 
 if command -v python3 >/dev/null 2>&1; then
     cd /var/www/lab
-    python3 -m http.server 80 > /tmp/web-http.log 2>&1 &
+    python3 /root/cacheable_http_server.py > /tmp/web-http.log 2>&1 &
 elif command -v busybox >/dev/null 2>&1; then
     busybox httpd -f -p 80 -h /var/www/lab > /tmp/web-http.log 2>&1 &
 else
