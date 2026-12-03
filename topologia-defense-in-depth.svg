@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title desc">
+<title id="title">Topologia atualizada do laborat&#243;rio Defense in Depth II</title>
+<desc id="desc">Diagrama das zonas Internet/WAN, LAN, DMZ e gerenciamento, com firewall, roteador r0, Squid, NGINX Reverse Proxy, servidor Web e DNS. Mostra fluxos permitidos e bloqueados.</desc>
+<defs>
+  <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#2563eb"/></marker>
+  <marker id="arrow-teal" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#0f766e"/></marker>
+  <marker id="arrow-gray" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#78909c"/></marker>
+  <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#29445a" flood-opacity="0.12"/></filter>
+  <style>
+    text{font-family:Inter,"Segoe UI",Arial,sans-serif;fill:#18334a}
+    .eyebrow{font-size:15px;font-weight:800;letter-spacing:2.4px;fill:#527287}
+    .title{font-size:34px;font-weight:800;letter-spacing:-.4px}
+    .subtitle{font-size:17px;fill:#60798b}
+    .panel-title{font-size:20px;font-weight:800}
+    .zone-title{font-size:20px;font-weight:800}
+    .zone-meta{font-size:14px;fill:#60798b}
+    .node-title{font-size:19px;font-weight:800}
+    .node-sub{font-size:14px;fill:#536e81}
+    .tiny{font-size:12px;fill:#60798b}
+    .small{font-size:14px;fill:#536e81}
+    .flow-label{font-size:13px;font-weight:800;letter-spacing:1px}
+    .flow-text{font-size:16px;font-weight:600}
+    .core-title{font-size:20px;font-weight:800}
+    .core-sub{font-size:14px;fill:#536e81}
+    .link{fill:none;stroke:#8ba0ad;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    .cable{fill:none;stroke:#a8b8c2;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  </style>
+</defs>
+<rect width="1600" height="1120" fill="#f5f8fb"/>
+<rect x="0" y="0" width="1600" height="8" fill="#147d92"/>
+
+<!-- Heading -->
+<text x="58" y="43" class="eyebrow">DEFENSE IN DEPTH II</text>
+<text x="58" y="83" class="title">Proxy, Reverse Proxy e seguran&#231;a em camadas</text>
+<text x="60" y="112" class="subtitle">Topologia Kathar&#225; atualizada &#8594; zonas, endere&#231;amento e fluxos principais</text>
+
+<!-- Flow summary card -->
+<g filter="url(#shadow)"><rect x="990" y="132" width="555" height="312" rx="22" fill="#ffffff" stroke="#d9e3ea"/></g>
+<text x="1020" y="169" class="panel-title">PRINCIPAIS FLUXOS</text>
+<line x1="1020" y1="185" x2="1515" y2="185" stroke="#e7edf1"/>
+<circle cx="1033" cy="211" r="7" fill="#2563eb"/>
+<text x="1052" y="216" class="flow-label" fill="#1d4ed8">SA&#205;DA WEB &#8594; HTTP / HTTPS</text>
+<text x="1052" y="239" class="flow-text">PCs &#8594; Squid:3128 &#8594; fw &#8594; r0 &#8594; Internet</text>
+<circle cx="1033" cy="267" r="7" fill="#0f766e"/>
+<text x="1052" y="272" class="flow-label" fill="#0f766e">ENTRADA WEB &#8594; TCP/80</text>
+<text x="1052" y="295" class="flow-text">Internet &#8594; r0 DNAT &#8594; fw &#8594; rp &#8594; web:80</text>
+<circle cx="1033" cy="323" r="7" fill="#45a36e"/>
+<text x="1052" y="328" class="flow-label" fill="#328252">SERVI&#199;OS INTERNOS</text>
+<text x="1052" y="351" class="flow-text">LAN &#8594; DNS:53 &#8594; LAN &#8594; web:80/443</text>
+<circle cx="1033" cy="379" r="8" fill="#fff1f0" stroke="#dc4b45" stroke-width="2"/>
+<path d="M1029 375 L1037 383 M1037 375 L1029 383" stroke="#dc4b45" stroke-width="2"/>
+<text x="1052" y="384" class="flow-label" fill="#b93832">BLOQUEADOS PELO FIREWALL</text>
+<text x="1052" y="407" class="flow-text">Internet &#8594; LAN / web direto &#8594; DMZ &#8594; LAN (NEW)</text>
+<text x="1020" y="430" class="tiny">Retornos de conex&#245;es permitidas passam pelo controle stateful.</text>
+
+<!-- Internet cloud -->
+<g filter="url(#shadow)">
+  <path d="M91 235 C67 235 58 219 65 203 C70 190 83 184 97 185 C103 162 126 151 148 160 C162 145 190 151 198 171 C219 169 235 184 235 203 C251 207 257 222 249 233 C244 241 236 245 224 245 L94 245 Z" fill="#eef5ff" stroke="#7da5d9" stroke-width="2.5"/>
+</g>
+<text x="157" y="204" text-anchor="middle" class="node-title">INTERNET</text>
+<text x="157" y="226" text-anchor="middle" class="node-sub">rede externa</text>
+
+<!-- Border router r0 -->
+<g filter="url(#shadow)">
+  <rect x="365" y="162" width="210" height="150" rx="20" fill="#ffffff" stroke="#6d9bb1" stroke-width="2.5"/>
+  <rect x="365" y="162" width="210" height="12" rx="6" fill="#28829a"/>
+</g>
+<circle cx="397" cy="207" r="17" fill="#e1f2f5" stroke="#28829a" stroke-width="2"/>
+<path d="M389 207 h15 M397 199 v16 M389 207 l4 -4 M389 207 l4 4 M404 207 l-4 -4 M404 207 l-4 4" stroke="#17677a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<text x="424" y="211" class="core-title">r0 &#8594; roteador</text>
+<text x="385" y="246" class="core-sub">eth0 &#8594; 198.51.100.2/30</text>
+<text x="385" y="267" class="core-sub">eth1 &#8594; bridged / NAT externo</text>
+<text x="385" y="289" class="tiny">DNAT TCP/80 &#8594; rp:80</text>
+
+<!-- Firewall -->
+<g filter="url(#shadow)">
+  <rect x="665" y="154" width="270" height="166" rx="20" fill="#ffffff" stroke="#cb735c" stroke-width="2.5"/>
+  <rect x="665" y="154" width="270" height="12" rx="6" fill="#d9784d"/>
+</g>
+<rect x="687" y="182" width="48" height="42" rx="8" fill="#fff0e8" stroke="#d9784d" stroke-width="1.5"/>
+<path d="M691 192 h40 M691 202 h40 M691 212 h40 M704 187 v5 M720 197 v5 M704 207 v5" stroke="#bd5f3f" stroke-width="2"/>
+<text x="748" y="198" class="core-title">fw &#8594; firewall</text>
+<text x="748" y="220" class="core-sub">default deny &#8594; stateful</text>
+<text x="687" y="249" class="core-sub">eth0 WAN &#8594; 198.51.100.1/30</text>
+<text x="687" y="270" class="core-sub">eth1 LAN &#8594; 10.0.1.1/24</text>
+<text x="687" y="291" class="core-sub">eth2 DMZ &#8594; 10.0.2.1/24</text>
+<text x="687" y="312" class="core-sub">eth3 MGMT &#8594; 10.0.3.1/24</text>
+
+<!-- WAN links -->
+<path d="M247 199 H361" fill="none" stroke="#0f766e" stroke-width="3.2" marker-end="url(#arrow-teal)"/>
+<text x="304" y="188" text-anchor="middle" class="tiny" fill="#0f766e">TCP/80 entrada</text>
+<path d="M361 238 H247" fill="none" stroke="#2563eb" stroke-width="3.2" marker-end="url(#arrow-blue)"/>
+<text x="304" y="259" text-anchor="middle" class="tiny" fill="#2563eb">sa&#237;da NAT</text>
+<path d="M577 220 H660" class="link" marker-start="url(#arrow-gray)" marker-end="url(#arrow-gray)"/>
+<rect x="574" y="183" width="92" height="24" rx="12" fill="#f5f8fb"/>
+<text x="620" y="200" text-anchor="middle" class="tiny">WAN /30</text>
+
+<!-- Security-zone panels -->
+<g filter="url(#shadow)"><rect x="50" y="525" width="520" height="445" rx="24" fill="#eaf7ef" stroke="#91caa5" stroke-width="2"/></g>
+<g filter="url(#shadow)"><rect x="600" y="525" width="635" height="445" rx="24" fill="#edf4ff" stroke="#9ab8e8" stroke-width="2"/></g>
+<g filter="url(#shadow)"><rect x="1260" y="525" width="290" height="445" rx="24" fill="#fff7df" stroke="#dfc268" stroke-width="2"/></g>
+
+<!-- Firewall interface links into zones -->
+<path d="M705 320 V460 H315 V580" class="link"/>
+<path d="M805 320 V552 H915 V580" class="link"/>
+<path d="M895 320 V460 H1405 V580" class="link"/>
+<rect x="408" y="443" width="147" height="25" rx="12" fill="#f5f8fb" stroke="#d4dfe6"/>
+<text x="481" y="460" text-anchor="middle" class="tiny">eth1 &#8594; LAN gateway</text>
+<rect x="822" y="489" width="167" height="25" rx="12" fill="#f5f8fb" stroke="#d4dfe6"/>
+<text x="905" y="506" text-anchor="middle" class="tiny">eth2 &#8594; DMZ gateway</text>
+<rect x="1112" y="443" width="165" height="25" rx="12" fill="#f5f8fb" stroke="#d4dfe6"/>
+<text x="1194" y="460" text-anchor="middle" class="tiny">eth3 &#8594; MGMT gateway</text>
+
+<!-- Zone headings -->
+<circle cx="80" cy="558" r="9" fill="#43a56c"/>
+<text x="99" y="565" class="zone-title">LAN &#8594; rede interna</text>
+<text x="527" y="562" text-anchor="end" class="zone-meta">10.0.1.0/24</text>
+<circle cx="632" cy="558" r="9" fill="#4e83d0"/>
+<text x="651" y="565" class="zone-title">DMZ &#8594; servi&#231;os p&#250;blicos</text>
+<text x="1202" y="562" text-anchor="end" class="zone-meta">10.0.2.0/24</text>
+<circle cx="1292" cy="558" r="9" fill="#c5a02f"/>
+<text x="1311" y="565" class="zone-title">MGMT</text>
+<text x="1520" y="592" text-anchor="end" class="zone-meta">10.0.3.0/24</text>
+
+<!-- LAN switch and cables -->
+<rect x="240" y="580" width="150" height="45" rx="11" fill="#ffffff" stroke="#7db692" stroke-width="2"/>
+<text x="315" y="608" text-anchor="middle" class="small" font-weight="700">switch LAN</text>
+<path d="M315 625 V650 H170 V670 M315 650 H450 V670 M315 625 V810" class="cable"/>
+
+<!-- PC1 -->
+<g filter="url(#shadow)">
+  <rect x="92" y="670" width="156" height="100" rx="16" fill="#ffffff" stroke="#83b998" stroke-width="2"/>
+</g>
+<rect x="111" y="686" width="48" height="33" rx="4" fill="#eaf7ef" stroke="#489567" stroke-width="2"/>
+<path d="M135 720 v8 M124 729 h22" stroke="#489567" stroke-width="2" stroke-linecap="round"/>
+<text x="171" y="700" class="node-title">pc1</text>
+<text x="171" y="722" class="node-sub">10.0.1.10</text>
+
+<!-- PC2 -->
+<g filter="url(#shadow)">
+  <rect x="372" y="670" width="156" height="100" rx="16" fill="#ffffff" stroke="#83b998" stroke-width="2"/>
+</g>
+<rect x="390" y="686" width="48" height="33" rx="4" fill="#eaf7ef" stroke="#489567" stroke-width="2"/>
+<path d="M414 720 v8 M403 729 h22" stroke="#489567" stroke-width="2" stroke-linecap="round"/>
+<text x="450" y="700" class="node-title">pc2</text>
+<text x="450" y="722" class="node-sub">10.0.1.11</text>
+
+<!-- Client to Squid arrows -->
+<path d="M170 772 C176 808 232 808 260 824" fill="none" stroke="#0f766e" stroke-width="3" marker-end="url(#arrow-teal)"/>
+<path d="M450 772 C444 808 391 808 365 824" fill="none" stroke="#0f766e" stroke-width="3" marker-end="url(#arrow-teal)"/>
+
+<!-- Squid -->
+<g filter="url(#shadow)">
+  <rect x="208" y="824" width="210" height="116" rx="17" fill="#ffffff" stroke="#399b87" stroke-width="2.5"/>
+  <rect x="208" y="824" width="9" height="116" rx="4" fill="#20a387"/>
+</g>
+<rect x="230" y="846" width="38" height="42" rx="7" fill="#e5f7f2" stroke="#20a387" stroke-width="1.5"/>
+<path d="M237 856 h24 M237 866 h24 M237 876 h24" stroke="#16836e" stroke-width="2"/>
+<text x="280" y="856" class="node-title">proxy &#8594; Squid</text>
+<text x="280" y="880" class="node-sub">10.0.1.20 &#8594; TCP/3128</text>
+
+<!-- DMZ switch and bus -->
+<rect x="840" y="580" width="150" height="45" rx="11" fill="#ffffff" stroke="#8caad9" stroke-width="2"/>
+<text x="915" y="608" text-anchor="middle" class="small" font-weight="700">switch DMZ</text>
+<path d="M915 625 V649 H760 V680 M915 649 H965 V680 M915 649 H1142 V680" class="cable"/>
+
+<!-- Reverse proxy -->
+<g filter="url(#shadow)">
+  <rect x="665" y="680" width="190" height="164" rx="17" fill="#ffffff" stroke="#648fce" stroke-width="2.5"/>
+  <rect x="665" y="680" width="9" height="164" rx="4" fill="#2563eb"/>
+</g>
+<rect x="689" y="701" width="38" height="42" rx="7" fill="#edf4ff" stroke="#4e83d0" stroke-width="1.5"/>
+<path d="M697 711 h22 M697 721 h22 M697 731 h22" stroke="#3569b6" stroke-width="2"/>
+<text x="739" y="713" class="node-title">rp &#8594; NGINX</text>
+<text x="690" y="770" class="node-sub">10.0.2.20 &#8594; TCP/80</text>
+<text x="690" y="821" class="tiny">/admin &#8594; 403 &#8594; headers</text>
+
+<!-- Web origin -->
+<g filter="url(#shadow)">
+  <rect x="875" y="680" width="180" height="164" rx="17" fill="#ffffff" stroke="#648fce" stroke-width="2.5"/>
+  <rect x="875" y="680" width="9" height="164" rx="4" fill="#4d83d0"/>
+</g>
+<rect x="900" y="701" width="38" height="42" rx="7" fill="#edf4ff" stroke="#4e83d0" stroke-width="1.5"/>
+<path d="M908 711 h22 M908 721 h22 M908 731 h22" stroke="#3569b6" stroke-width="2"/>
+<text x="950" y="713" class="node-title">web</text>
+<text x="900" y="770" class="node-sub">10.0.2.10</text>
+<text x="900" y="793" class="tiny">origem HTTP &#8594; TCP/80</text>
+
+<!-- RP to Web flow -->
+<path d="M855 756 H870" fill="none" stroke="#2563eb" stroke-width="3.2" marker-end="url(#arrow-blue)"/>
+<text x="863" y="747" text-anchor="middle" class="tiny" fill="#1d4ed8">80</text>
+
+<!-- DNS -->
+<g filter="url(#shadow)">
+  <rect x="1075" y="680" width="130" height="164" rx="17" fill="#ffffff" stroke="#648fce" stroke-width="2.5"/>
+  <rect x="1075" y="680" width="9" height="164" rx="4" fill="#78a0db"/>
+</g>
+<rect x="1093" y="702" width="38" height="42" rx="7" fill="#edf4ff" stroke="#4e83d0" stroke-width="1.5"/>
+<path d="M1101 712 h22 M1101 722 h22 M1101 732 h22" stroke="#3569b6" stroke-width="2"/>
+<text x="1140" y="714" class="node-title">dns</text>
+<text x="1092" y="770" class="node-sub">10.0.2.11</text>
+<text x="1092" y="794" class="tiny">UDP/TCP 53</text>
+
+<!-- Management switch and host -->
+<rect x="1330" y="580" width="150" height="45" rx="11" fill="#ffffff" stroke="#d5b94d" stroke-width="2"/>
+<text x="1405" y="608" text-anchor="middle" class="small" font-weight="700">switch MGMT</text>
+<path d="M1405 625 V680" class="cable"/>
+<g filter="url(#shadow)">
+  <rect x="1315" y="680" width="180" height="135" rx="17" fill="#ffffff" stroke="#d1b23c" stroke-width="2.5"/>
+  <rect x="1315" y="680" width="9" height="135" rx="4" fill="#c5a02f"/>
+</g>
+<rect x="1337" y="701" width="46" height="36" rx="4" fill="#fff7df" stroke="#bd9e30" stroke-width="2"/>
+<path d="M1360 738 v8 M1348 747 h25" stroke="#bd9e30" stroke-width="2" stroke-linecap="round"/>
+<text x="1395" y="713" class="node-title">adm</text>
+<text x="1338" y="778" class="node-sub">10.0.3.10</text>
+
+<!-- Footer -->
+<rect x="50" y="995" width="1500" height="76" rx="18" fill="#eaf0f4" stroke="#d4dfe6"/>
+<text x="77" y="1025" class="flow-label" fill="#405c70">DEFENSE IN DEPTH</text>
+<text x="77" y="1049" class="small">Firewall: fluxos entre zonas</text>
+<line x1="370" y1="1011" x2="370" y2="1055" stroke="#c8d5dd" stroke-width="2"/>
+<text x="400" y="1025" class="flow-label" fill="#0f766e">SQUID</text>
+<text x="400" y="1049" class="small">controle da navega&#231;&#227;o de sa&#237;da</text>
+<line x1="745" y1="1011" x2="745" y2="1055" stroke="#c8d5dd" stroke-width="2"/>
+<text x="775" y="1025" class="flow-label" fill="#2563eb">NGINX</text>
+<text x="775" y="1049" class="small">controle HTTP na entrada</text>
+<line x1="1110" y1="1011" x2="1110" y2="1055" stroke="#c8d5dd" stroke-width="2"/>
+<text x="1140" y="1025" class="flow-label" fill="#a6413c">LIMITA&#199;&#195;O IMPORTANTE</text>
+<text x="1140" y="1049" class="small">rp e web compartilham a DMZ</text>
+<text x="800" y="1100" text-anchor="middle" class="tiny">Endere&#231;os e permiss&#245;es representados conforme lab.conf e firewall do laborat&#243;rio.</text>
+</svg>

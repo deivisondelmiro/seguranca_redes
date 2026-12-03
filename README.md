@@ -406,6 +406,8 @@ Os logs completos ficam em `/var/log/squid/access.log` no no `proxy`. A checagem
 
 ## 13. Reverse Proxy com NGINX
 
+![Topologia atualizada do laborat?rio](topologia-defense-in-depth.svg)
+
 O no `rp` usa o endereco `10.0.2.20/24` na DMZ. O `Dockerfile` em `rp/` parte da imagem oficial NGINX fixada por digest, instala `iproute2` e configura o shell esperado pelo Kathara. Para construir a imagem local antes de iniciar o laboratorio:
 
 ```bash
@@ -413,19 +415,26 @@ docker build -t firewall-lab/rp-nginx:local ./rp
 kathara lstart
 ```
 
-O startup copia `rp/root/nginx/default.conf` para `/etc/nginx/conf.d/default.conf`, valida a sintaxe com `nginx -t` e inicia o servico. A configuracao encaminha cada requisicao HTTP para `http://10.0.2.10:80` e preserva os cabecalhos `Host`, `X-Real-IP`, `X-Forwarded-For` e `X-Forwarded-Proto`.
+O startup copia `rp/root/nginx/default.conf` para `/etc/nginx/conf.d/default.conf`, valida a sintaxe com `nginx -t` e inicia o servico. A configuracao encaminha cada requisicao HTTP para `http://10.0.2.10:80` e preserva `Host`, `X-Real-IP`, `X-Forwarded-For` e `X-Forwarded-Proto`.
 
 O `r0` faz DNAT da porta 80 para `10.0.2.20`, e o firewall permite a entrada externa somente para esse endereco. A conexao de `rp` para `web` ocorre diretamente no switch virtual da DMZ; o acesso externo direto a `10.0.2.10` nao e permitido pelas regras do firewall.
 
 ### Validacao do caminho permitido
 
-Com o laboratorio iniciado, acesse a porta publicada no host:
+O acesso pelo host pode ser testado com:
 
 ```powershell
 curl.exe -I http://localhost:8080/
 ```
 
-A resposta deve conter o conteudo servido por `web`. No no `rp`, consulte `/var/log/nginx/access.log` para confirmar que a requisicao passou pelo NGINX.
+Neste ambiente a porta publicada nao ficou acessivel em `localhost:8080`, embora esteja declarada no `lab.conf`. A alternativa abaixo injeta a requisicao na interface externa de `r0` pela bridge Docker e percorre o DNAT, o firewall, o NGINX e o servidor Web:
+
+```powershell
+$r0Ip = docker inspect (docker ps -q --filter label=name=r0) --format '{{.NetworkSettings.Networks.bridge.IPAddress}}'
+docker run --rm --network bridge kathara/base:latest curl -sSI --max-time 10 "http://$r0Ip/"
+```
+
+A resposta deve conter HTTP 200, `Server: nginx/1.31.8` e o `Cache-Control` retornado por `web`.
 
 ### Validacao de acesso direto ao servidor Web
 
@@ -435,4 +444,42 @@ Para simular uma conexao que chega ao firewall pelo enlace WAN sem passar pelo D
 curl -I --interface 198.51.100.2 --connect-timeout 3 --max-time 5 http://10.0.2.10/
 ```
 
-A requisicao deve expirar e a regra final `FORWARD DROP` do firewall deve registrar o descarte. Em contraste, o acesso ao endereco publicado na porta 8080 chega ao `rp` e e encaminhado ao servidor Web.
+A requisicao deve expirar; o contador da politica `FORWARD DROP` do firewall aumenta. O acesso publicado, em contraste, chega a `rp` e e encaminhado a `web`.
+
+### Evidencias observadas
+
+| Experimento | Evidencia |
+|---|---|
+| Entrada HTTP pelo DNAT do `r0` | `200 OK`, `Server: nginx/1.31.8`, resposta de `web`; contador PREROUTING/DNAT incrementado |
+| Acesso direto de `r0` a `10.0.2.10:80` | Timeout; contador `FORWARD DROP` incrementado no firewall |
+
+## 14. Controles adicionais no NGINX
+
+O reverse proxy implementa dois controles da camada de aplicacao:
+
+1. Bloqueia exatamente `/admin` e todos os caminhos `/admin/...` com HTTP 403, sem encaminhar essas requisicoes a `web`.
+2. Adiciona `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` e `Referrer-Policy: no-referrer` as respostas, inclusive as respostas 403.
+
+Valide pelo host ou pela sonda Docker da secao anterior. Com a variavel `$r0Ip` definida, execute:
+
+```powershell
+docker run --rm --network bridge kathara/base:latest curl -sSI --max-time 10 "http://$r0Ip/"
+docker run --rm --network bridge kathara/base:latest curl -sSI --max-time 10 "http://$r0Ip/admin"
+docker run --rm --network bridge kathara/base:latest curl -sSI --max-time 10 "http://$r0Ip/admin/config"
+```
+
+A pagina inicial deve retornar 200 com os tres cabecalhos; `/admin` e `/admin/config` devem retornar 403 com os mesmos cabecalhos.
+
+### Evidencias observadas
+
+| Requisicao | Status | Cabecalhos de seguranca |
+|---|---:|---|
+| `/` | 200 | `nosniff`, `DENY`, `no-referrer` |
+| `/admin` | 403 | `nosniff`, `DENY`, `no-referrer` |
+| `/admin/config` | 403 | `nosniff`, `DENY`, `no-referrer` |
+
+## 15. Defense in Depth: analise dos cenarios
+
+**Se uma regra do firewall permitir HTTP externo por engano:** enquanto o destino permitido continuar sendo `rp`, o NGINX ainda aplica o bloqueio de `/admin` e os cabecalhos de seguranca. Se a regra tambem permitir acesso externo direto a `web`, esse caminho contorna o NGINX e seus controles. Firewall e reverse proxy cumprem funcoes complementares: o primeiro limita fluxos entre redes; o segundo controla requisicoes HTTP que passam por ele.
+
+**Se `web` for comprometido:** a separacao entre DMZ e LAN, o `FORWARD DROP` e a ausencia de regras para novas conexoes DMZ -> LAN dificultam o acesso a `pc1`, `pc2` e a rede de gerenciamento. O firewall continua aceitando respostas stateful a fluxos previamente autorizados. A limitacao atual e que `web` e `rp` compartilham a mesma sub-rede DMZ; a regra do firewall nao filtra trafego entre esses pares na camada 2. Assim, a segmentacao reduz o movimento lateral para a LAN, mas nao contem sozinha um ataque entre nos da propria DMZ nem reverte o comprometimento do conteudo servido.
