@@ -458,11 +458,7 @@ A página inicial deve retornar 200; `/admin` e `/admin/config`, 403. As três r
 
 Firewall, Squid e NGINX têm papéis complementares: o firewall controla fluxos entre redes; o Squid aplica políticas de saída por cliente e domínio; o NGINX controla requisições HTTP de entrada. Uma camada adicional reduz o impacto de falhas nas outras, mas cada uma tem limites.
 
-## 16. Topologia
-
-![alt text](image.png)
-
-## 17. Como aprendemos (SRL)
+## 16. Como aprendemos (SRL)
 
 Vídeos do YouTube sobre firewall, Forward Proxy, Reverse Proxy, Squid e NGINX 
 IAs: ChatGPT, DeepSeek e Claude, a judaram com explicações, comparações entre as ferramentas e ideias para resolver problemas
