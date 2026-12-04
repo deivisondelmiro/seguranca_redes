@@ -2,3 +2,19 @@
 set -eu
 ip addr add 10.0.1.10/24 dev eth0 2>/dev/null || true
 ip route replace default via 10.0.1.1 dev eth0
+
+# Configura o Squid nas novas sessões interativas do cliente.
+mkdir -p /etc/profile.d
+cat > /etc/profile.d/lab-proxy.sh <<'EOF'
+export http_proxy=http://10.0.1.20:3128
+export https_proxy=http://10.0.1.20:3128
+export HTTP_PROXY=http://10.0.1.20:3128
+export HTTPS_PROXY=http://10.0.1.20:3128
+export no_proxy=localhost,127.0.0.1
+export NO_PROXY=localhost,127.0.0.1
+EOF
+for rc in /root/.profile /root/.bashrc; do
+    touch "$rc"
+    grep -qxF '. /etc/profile.d/lab-proxy.sh' "$rc" || \
+        printf '%s\n' '. /etc/profile.d/lab-proxy.sh' >> "$rc"
+done

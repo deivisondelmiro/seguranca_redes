@@ -5,35 +5,35 @@ set -eu
 ip addr add 10.0.1.20/24 dev eth0 2>/dev/null || true
 ip route replace default via 10.0.1.1 dev eth0
 
-# The Kathara base image leaves resolv.conf empty; Squid needs upstream DNS.
+# A imagem base do Kathara deixa o resolv.conf vazio; o Squid precisa de DNS upstream.
 printf 'nameserver 1.1.1.1\n' > /etc/resolv.conf
 
-# A imagem base do Kathara nao inclui necessariamente o Squid.
+# A imagem base do Kathara não inclui necessariamente o Squid.
 if ! command -v squid >/dev/null 2>&1; then
     export DEBIAN_FRONTEND=noninteractive
     apt-get update
     apt-get install -y squid
 fi
 
-# Copia a configuracao versionada no repositorio para o caminho do servico.
+# Copia a configuração versionada no repositório para o caminho do serviço.
 install -d /etc/squid
 cp /root/squid/squid.conf /etc/squid/squid.conf
 cp /root/squid/blocked_domains.txt /etc/squid/blocked_domains.txt
 chown -R proxy:proxy /var/spool/squid /var/log/squid
 squid -z -f /etc/squid/squid.conf
 
-# Aguarda o processo de inicializacao do cache remover seu PID temporario.
+# Aguarda o processo de inicialização do cache remover seu PID temporario.
 waited=0
 while [ -e /run/squid.pid ] && [ "$waited" -lt 15 ]; do
     sleep 1
     waited=$((waited + 1))
 done
 if [ -e /run/squid.pid ]; then
-    echo 'ERRO: Squid ainda manteve o PID de inicializacao.' >&2
+    echo 'ERRO: Squid ainda manteve o PID de inicialização.' >&2
     exit 1
 fi
 
-# O startup do Kathara deve terminar; o daemon continua em execucao no no.
+# O startup do Kathara deve terminar; o daemon continua em execução no nó.
 squid -N -f /etc/squid/squid.conf >> /var/log/squid/startup.log 2>&1 &
 squid_pid=$!
 sleep 1

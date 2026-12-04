@@ -28,11 +28,7 @@ iptables -A FORWARD -i eth1 -o eth0 -s 10.0.1.20/32 \
 iptables -A FORWARD -i eth1 -o eth0 -s 10.0.1.20/32 \
     -p tcp --dport 53 -m conntrack --ctstate NEW -j ACCEPT
 
-# LAN -> servidor Web da DMZ: HTTP/HTTPS (acesso interno mantido).
-iptables -A FORWARD -i eth1 -o eth2 -s 10.0.1.0/24 -d 10.0.2.10 \
-    -p tcp -m multiport --dports 80,443 \
-    -m conntrack --ctstate NEW -j ACCEPT
-
+# A LAN não acessa web diretamente; o caminho HTTP passa por rp.
 # LAN -> servidor DNS da DMZ: UDP/TCP 53.
 iptables -A FORWARD -i eth1 -o eth2 -s 10.0.1.0/24 -d 10.0.2.11 \
     -p udp --dport 53 -m conntrack --ctstate NEW -j ACCEPT
@@ -43,7 +39,7 @@ iptables -A FORWARD -i eth1 -o eth2 -s 10.0.1.0/24 -d 10.0.2.11 \
 iptables -A FORWARD -i eth0 -o eth2 -d 10.0.2.20 \
     -p tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
 
-# A politica FORWARD DROP bloqueia acesso externo direto ao servidor Web.
+# A política FORWARD DROP bloqueia acesso externo direto ao servidor Web.
 
 # Não há regras NEW para Internet -> LAN nem DMZ -> LAN.
 # Esses fluxos são bloqueados pelo FORWARD DROP.

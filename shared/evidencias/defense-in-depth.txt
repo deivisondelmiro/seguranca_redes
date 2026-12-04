@@ -1,0 +1,58 @@
+Evidências reais - Defense in Depth II
+
+Estas respostas foram obtidas no laboratório Kathara ativo durante a revisão; as configurações atualizadas foram carregadas ao reiniciar fw, web, rp, pc1 e pc2 com as configurações versionadas.
+
+1. Squid: encaminhamento, ACL, cache e cliente
+
+Em uma sessão nova de pc1, `env | grep -i proxy` mostrou:
+
+http_proxy=http://10.0.1.20:3128
+https_proxy=http://10.0.1.20:3128
+
+GET HTTP para http://example.org/ retornou 200; a resposta observada incluiu `X-Cache: HIT from proxy` e `Via: 1.1 proxy (squid/5.7)`. HTTPS para example.org retornou 200 e o Squid registrou `TCP_TUNNEL/200 CONNECT example.org:443`.
+
+GET/HEAD para example.com retornou 403. Trecho de `/var/log/squid/access.log`:
+
+1796344936.953 0 10.0.1.10 TCP_DENIED/403 359 HEAD http://example.com/ - HIER_NONE/- text/html
+1796346652.112 0 10.0.1.10 TCP_DENIED/403 359 HEAD http://example.com/ - HIER_NONE/- text/html
+
+Cache: duas requisições idênticas a http://example.org/ retornaram HTTP 200. O log mostrou a busca inicial e o acerto seguinte:
+
+1796346627.919 15299 10.0.1.10 TCP_MISS/200 1048 GET http://example.org/? - HIER_DIRECT/104.20.26.136 text/html
+1796346627.934 0 10.0.1.10 TCP_MEM_HIT/200 1054 GET http://example.org/? - HIER_NONE/- text/html
+
+A ACL por cliente foi testada temporariamente usando o endereço de origem 10.0.1.12 em pc2; o Squid respondeu 403 e registrou:
+
+1796346927.087 0 10.0.1.12 TCP_DENIED/403 359 HEAD http://example.org/ - HIER_NONE/- text/html
+
+O endereço temporário foi removido depois do teste. Uma tentativa direta de pc1 para o IP externo 104.20.26.136, sem proxy, expirou (HTTP 000), confirmando o bloqueio de saída direta.
+
+2. DNS e acesso direto a origem Web
+
+`dig @10.0.2.11 lab.test` respondeu NOERROR e A 10.0.2.10.
+
+Uma tentativa direta de pc1 para http://10.0.2.10/ expirou (HTTP 000). Uma tentativa a partir do nó `dns`, na mesma DMZ, para a mesma origem também expirou. a regra INPUT em web estava:
+
+-P INPUT DROP
+-A INPUT -i lo -j ACCEPT
+-A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+-A INPUT -s 10.0.2.20/32 -i eth0 -p tcp --dport 80 -m conntrack --ctstate NEW -j ACCEPT
+
+3. NGINX Reverse Proxy e controles HTTP
+
+Sonda externa pela bridge Docker, passando pelo DNAT do r0, acessou `/`:
+
+HTTP/1.1 200 OK
+Server: nginx/1.31.8
+Cache-Control: public, max-age=3600
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+
+As requisições a `/admin` e `/admin/config` retornaram HTTP 403. Ambas também continham os três cabeçalhos de segurança acima.
+
+A tentativa direta de r0 para 10.0.2.10:80 expirou; o acesso publicado via NGINX retornou 200. O comando `nginx -t` informou que a sintaxe da configuração é válida.
+
+4. Reprodução
+
+Os comandos reproduzíveis para os testes estão nas seções 12 a 14 de README.md. A porta publicada em localhost:8080 não respondeu neste host; a validação externa foi feita pela sonda Docker na bridge, que percorre o DNAT e os nós do laboratório.

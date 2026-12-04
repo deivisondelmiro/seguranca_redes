@@ -5,11 +5,11 @@ set -eu
 ip addr add 10.0.2.20/24 dev eth0 2>/dev/null || true
 ip route replace default via 10.0.2.1 dev eth0
 
-# Instala a configuracao versionada e valida antes de subir o servico.
+# Instala a configuração versionada e valida antes de subir o serviço.
 cp /root/nginx/default.conf /etc/nginx/conf.d/default.conf
 nginx -t
 
-# O startup do Kathara termina; o NGINX continua ativo no no.
+# O startup do Kathara termina; o NGINX continua ativo no nó.
 nginx -g 'daemon off;' > /var/log/nginx/startup.log 2>&1 &
 nginx_pid=$!
 sleep 1

@@ -3,6 +3,14 @@ set -eu
 ip addr add 10.0.2.10/24 dev eth0 2>/dev/null || true
 ip route replace default via 10.0.2.1 dev eth0
 
+# A origem Web aceita HTTP somente do proxy reverso; rp e web compartilham a DMZ.
+iptables -F INPUT
+iptables -P INPUT DROP
+iptables -A INPUT -i lo -j ACCEPT
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A INPUT -i eth0 -s 10.0.2.20/32 -p tcp --dport 80 \
+    -m conntrack --ctstate NEW -j ACCEPT
+
 mkdir -p /var/www/lab
 printf 'Servidor Web da DMZ - Kathara Firewall Lab\n' > /var/www/lab/index.html
 
